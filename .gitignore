@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Large model weights and full dataset (not distributable on GitHub; >100MB limit)
+openclip.npz
+data.csv
+
+# Local run outputs
+results/
+outputs/
+
+# OS
+.DS_Store
+Thumbs.db
