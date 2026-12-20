@@ -1,8 +1,6 @@
-# P4：NumPy 图文编码与检索（已完成版）
+# P4：NumPy 图文编码与检索
 
-深圳大学《Python 程序设计》Project 4 —— 用纯 NumPy 实现真实 OpenCLIP ViT-B-32 的图像编码、文本编码、相似度与对称对比损失。本仓库为**已完成学生版**：原学生包中 TODO-01 ~ TODO-09 共 **45 处**步骤空位已全部填写并通过官方数值检查。
-
-> 课程实验报告：见 `report/` 目录（Overleaf 模板，XeLaTeX 编译）。
+深圳大学《Python 程序设计》Project 4 —— 用纯 NumPy 实现真实 OpenCLIP ViT-B-32 的图像编码、文本编码、相似度与对称对比损失。
 
 ## 我的完成清单
 
@@ -60,8 +58,4 @@ Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
 - 图像塔：12 层 Transformer，宽度 768，12 头；文本塔：12 层，宽度 512，8 头；
 - 六个原始模块：`preprocess_image.py`、`preprocess_text.py`、`image_encoder.py`、`text_encoder.py`、`clip.py`、`test.py`（入口），另附 `helpers.py`（P1 复用）。
 
-## 复现要点
 
-1. 安装依赖后将课程 `openclip.npz` 放到仓库根目录；
-2. `python -B test.py --check` 应输出上述全部 PASS；
-3. 任意文本/图片查询验证双向检索。
