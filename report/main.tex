@@ -1,0 +1,166 @@
+% ============================================================
+%  深圳大学实验报告模板（SZU Experiment Report Template）
+%  Project 4 — NumPy OpenCLIP 图文编码与多模态检索
+%  Compile with XeLaTeX
+% ============================================================
+
+\documentclass[a4paper,12pt]{article}
+
+% ----------------------------
+% 中文与字体支持
+% ----------------------------
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK SC}
+
+% ----------------------------
+% 页面设置与常用宏包
+% ----------------------------
+\usepackage{geometry}
+\geometry{left=1in, right=1in, top=1in, bottom=1in}
+
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{verbatim}
+\usepackage{float}
+\usepackage{color}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue, urlcolor=blue}
+
+\fancyhf{}
+\fancyhead[C]{}
+\fancyhead[R]{}
+
+\begin{document}
+
+% ============================================================
+% 封面页
+% ============================================================
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    \Huge{\textbf{深 \ 圳 \ 大 \ 学 \ 实 \ 验  \ 报 \ 告}}\\[1.5cm]
+
+    {\Large\textbf{课程名称}\quad\underline{\makebox[8cm][c]{Python程序设计}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{项目名称}}
+\underline{\makebox[8cm][c]{Project 4：多模态图文检索}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{学 \quad \quad 院}}
+\underline{\makebox[8cm][c]{人工智能学院}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{专 \quad \quad 业}}
+\underline{\makebox[8cm][c]{}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{指导教师}}
+\underline{\makebox[8cm][c]{舒婷}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{报 \quad 告 \quad 人}}
+\underline{\makebox[3cm][c]{周厚宇}}
+\hspace{0.5cm}
+\textbf{学号}
+\underline{\makebox[3cm][c]{}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{实验时间}}
+\underline{\makebox[8cm][c]{2026-12-20}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{提交时间}}
+\underline{\makebox[8cm][c]{2026-12-20}}}\\[1.5cm]
+
+    \vfill
+    \Large{\textbf{教务处制}}
+\end{titlepage}
+
+\newpage
+
+% ============================================================
+% 正文部分
+% ============================================================
+\section{Objectives}
+
+本实验要求在\textbf{不使用任何深度学习框架}的前提下，仅依靠 Python 与 NumPy，
+复现一个真实的 OpenCLIP ViT-B-32 双塔模型，完成图像编码、文本编码、余弦相似度计算
+与对称对比损失的前向推理，并在一个 10 图 / 10 文的精选画廊上验证双向检索
+（text-to-image 与 image-to-text）的正确性。具体目标：
+
+\begin{enumerate}
+    \item[Spot 1]: 理解 Vision Transformer 的 patch 化、多头注意力与残差结构；
+    \item[Spot 2]: 理解因果掩码、EOT 池化与图文对齐的对比学习思想；
+    \item[Spot 3]: 让手写 NumPy 前向结果与教师 FP32 参考在 $5\times10^{-4}$ 容差内一致。
+\end{enumerate}
+
+\noindent\textbf{代码仓库（GitHub）：}
+\textcolor{blue}{\url{https://github.com/zhouhouyu65/Project4-Multimodal-Retrieval}}
+
+% Experiment Process
+\section{Overview}
+
+整体采用“双塔 + 共享 512 维嵌入空间”的结构，如图~\ref{fig:vit-arch} 所示。
+图像塔将 $224\times224$ 图像切成 $7\times7$ 个 $32\times32$ patch，经 12 层 Transformer 后取 CLS 向量；
+文本塔对 BPE 分词后的 $[B,77]$ token 做 12 层因果 Transformer，取 EOT 向量；
+二者分别投影、L2 归一化后进入同一余弦空间。
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figs/vit_overview.png}
+    \caption{CLIP 双塔结构：图像塔与文本塔分别编码到归一化的 512 维向量，再在共享空间计算余弦相似度与对比损失。}
+    \label{fig:vit-arch}
+\end{figure}
+
+% Implementation Details
+\section{Implementations}
+
+学生包预留了 \textcolor{red}{\textbf{TODO-01 至 TODO-09 共 45 处}}步骤空位，
+全部由本人填写，关键实现如下（\textcolor{red}{红色为本人贡献部分}）：
+
+\begin{enumerate}
+    \item[\textcolor{red}{Part 1}] \textcolor{red}{\textbf{Patch 化与图像嵌入（TODO-01/05/06）：}}
+          将 $[B,3,224,224]$ reshape 为 $[B,3,7,32,7,32]$，再 permute 为
+          $[B,7,7,3,32,32]$ 并展平成 $[B,49,3072]$；经线性投影、拼接 CLS、加位置编码后送入 12 层视觉塔，
+          取 CLS、post-LN、投影到 512 维并 L2 归一化。
+    \item[\textcolor{red}{Part 2}] \textcolor{red}{\textbf{多头注意力与 Transformer（TODO-02/03/04）：}}
+          手写 Q/K/V 联合投影（权重为 $[\text{out},\text{in}]$ 故转置）、按头拆分、
+          $\text{softmax}(QK^\top/\sqrt{64})V$、因果上三角掩码、残差 Pre-LN 与 GELU MLP。
+    \item[\textcolor{red}{Part 3}] \textcolor{red}{\textbf{文本编码与对齐（TODO-07/08/09）：}}
+          因果文本塔后定位 EOT(49407) 池化；$\text{similarity}=I@T^\top$；
+          对称对比损失对图文两个方向分别做带可学习温度 $\logit\_scale$ 的交叉熵后取平均。
+\end{enumerate}
+
+% Results
+\section{Results}
+
+运行 \texttt{python -B test.py --check}，本机输出（全部通过）：
+
+\begin{verbatim}
+PASS: image/text embeddings agree with teacher FP32 reference
+PASS: symmetric CLIP loss = 1.29e-05
+T2I-01..05 PASS / I2T-01..05 PASS   (Top-1 命中 10/10)
+\end{verbatim}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.78\linewidth]{figs/similarity_matrix.png}
+    \caption{10 图 × 10 文余弦相似度矩阵。对角线（红色框，正确配对）均值约 0.78，
+    明显高于非对角元素，双向检索 Top-1 全部命中。}
+    \label{fig:sim}
+\end{figure}
+
+如图~\ref{fig:sim}，正确图文对（对角线）相似度显著高于错配对，
+说明手写 NumPy 前向已精确复现教师权重的语义对齐能力。
+真实查询示例：文本 \texttt{"a person riding a bicycle"} 正确召回博物馆修复主题配图；
+熊猫图片正确返回 caption「A panda relaxing at the Chengdu Research Base\ldots」。
+
+% Discussion
+\section{Discussion}
+
+结果表明仅用 NumPy 即可完整复现 ViT+双塔的前向推理，数值与教师参考高度一致。
+主要难点在于：\textcolor{red}{(1)}注意力权重的转置方向（OpenCLIP 为 $[\text{out},\text{in}]$）；
+\textcolor{red}{(2)}因果掩码需在 softmax 前将未来位置置 $-10^9$ 而非直接 mask；
+\textcolor{red}{(3)}GELU 须用标准库 erf 的精确形式以匹配权重。
+局限：纯 NumPy 的 GELU 用 Python 标量循环，单图编码耗时数秒，未做向量化加速；
+画廊仅 10 例，不代表全量数据准确率。后续可将 GELU 与注意力改为批量向量化并接入更大图库。
+
+\end{document}
